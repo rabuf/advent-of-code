@@ -1,21 +1,107 @@
 import sys
 from pathlib import Path
 
+import networkx as nx
+
 from aoc_util import print_day
 
 YEAR = "2026"
 DAY = "06"
 
 
-def parse_line(line):
-    return line
+def parse_line(line) -> (str, [str]):
+    source, destinations = line.split("-")
+    destinations = destinations.split(",")
+    return source, destinations
+
+
+def gen_candidates(p, distance):
+    candidates = set()
+    for d1 in range(distance + 1):
+        d2 = distance - d1
+        delta = d1 + d2 * 1j
+        candidates.update((
+            p + delta,
+            p - delta,
+            p + delta * 1j,
+            p - delta * 1j,
+            p + delta.conjugate(),
+            p - delta.conjugate(),
+            p + delta.conjugate() * 1j,
+            p - delta.conjugate() * 1j,
+        ))
+    return candidates
+
+
+def part3(graph):
+    known = {'1': 47 + 30j, '2': 29 + 59j, '3': 56 + 35j}
+
+    def unique_coord(u):
+        candidates = gen_candidates(known['1'], nx.shortest_path_length(graph, '1', u))
+        for k, coord in known.items():
+            candidates &= gen_candidates(coord, nx.shortest_path_length(graph, k, u))
+            if len(candidates) == 1:
+                return candidates.pop()
+        return None
+
+    for n in set(graph.nodes()) - set(known.keys()):
+        coord = unique_coord(n)
+        if coord:
+            known[n] = coord
+            coord_2026 = unique_coord('2026')
+            if coord_2026:
+                return coord_2026
+
+
+def part2(graph, center):
+    corners = [n for n in graph.nodes if len(list(graph.neighbors(n))) == 2]
+    for c in corners:
+        bl = c
+        tr = max(corners, key=lambda x: nx.shortest_path_length(graph, x, bl))
+        br, tl = tuple(set(corners) - {bl, tr})
+        bl_coord = 0
+        tr_coord = 40 + 40j
+        br_coord = 40
+        tl_coord = 40j
+        center_coord = 20 + 20j
+        known = {
+            bl: bl_coord,
+            tr: tr_coord,
+            br: br_coord,
+            tl: tl_coord,
+        }
+        for node in ['1', '2', '3', '2026']:
+            candidates = gen_candidates(center_coord, nx.shortest_path_length(graph, center, node))
+            for n, coord in known.items():
+                candidates.intersection_update(gen_candidates(coord, nx.shortest_path_length(graph, n, node)))
+                if len(candidates) == 1:
+                    break
+                assert len(candidates) != 0
+            assert len(candidates) == 1
+            known[node] = candidates.pop()
+        grid = {'1': 47 + 30j, '2': 29 + 59j, '3': 56 + 35j}
+        d1, d2, d3 = known['1'] - grid['1'], known['2'] - grid['2'], known['3'] - grid['3']
+        if d1 == d2 and d1 == d3:
+            coord = known['2026'] - d1
+            return f"{int(coord.real)},{int(coord.imag)}"
+        known = {n: coord.imag + coord.real * 1j for n, coord in known.items()}
+        d1, d2, d3 = known['1'] - grid['1'], known['2'] - grid['2'], known['3'] - grid['3']
+        if d1 == d2 and d1 == d3:
+            coord = known['2026'] - d1
+            return f"{int(coord.real)},{int(coord.imag)}"
 
 
 def main(input_dir=Path(sys.argv[1])):
     try:
         with open(input_dir / YEAR / f"{DAY}.txt") as f:
             lines = list(map(parse_line, f.read().splitlines()))
-        print_day(DAY, lines, len(lines))
+        g = nx.Graph()
+        for source, destinations in lines:
+            g.add_edges_from((source, d) for d in destinations)
+        p1 = nx.center(g)[0]
+        p2 = part2(g, p1)
+        p3 = part3(g)
+        print_day(DAY, p1, p2, p3)
     except IOError as e:
         print(e)
 
