@@ -7,7 +7,7 @@ def main():
     parser = argparse.ArgumentParser(prog="aoc_runner")
     parser.add_argument("input_directory")
     parser.add_argument(
-        "-y", "--year", type=int, required=True, choices=range(2015, 2026)
+        "-y", "--year", type=int, required=True, choices=range(2015, 2027)
     )
 
     parser.add_argument("-d", "--day", type=int, required=True, choices=range(1, 26))

@@ -4,7 +4,7 @@ from aoc_util import load_and_run
 
 
 def main():
-    for year in range(2025, 2026):
+    for year in range(2026, 2027):
         year_start = datetime.datetime.now()
         days = 0
         for day in range(1, 26):

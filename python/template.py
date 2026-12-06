@@ -3,8 +3,8 @@ from pathlib import Path
 
 from aoc_util import print_day
 
-YEAR = "2025"
-DAY = "07"
+YEAR = "2026"
+DAY = "01"
 
 
 def parse_line(line):
