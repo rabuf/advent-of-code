@@ -1,4 +1,6 @@
 import sys
+from functools import partial
+from operator import mul
 from pathlib import Path
 
 import networkx as nx
@@ -50,45 +52,66 @@ def part3(graph):
             known[n] = coord
             coord_2026 = unique_coord('2026')
             if coord_2026:
-                return coord_2026
+                return f"{int(coord_2026.real)},{int(coord_2026.imag)}"
 
 
 def part2(graph, center):
     corners = [n for n in graph.nodes if len(list(graph.neighbors(n))) == 2]
-    for c in corners:
-        bl = c
-        tr = max(corners, key=lambda x: nx.shortest_path_length(graph, x, bl))
-        br, tl = tuple(set(corners) - {bl, tr})
-        bl_coord = 0
-        tr_coord = 40 + 40j
-        br_coord = 40
-        tl_coord = 40j
-        center_coord = 20 + 20j
-        known = {
-            bl: bl_coord,
-            tr: tr_coord,
-            br: br_coord,
-            tl: tl_coord,
-        }
-        for node in ['1', '2', '3', '2026']:
-            candidates = gen_candidates(center_coord, nx.shortest_path_length(graph, center, node))
-            for n, coord in known.items():
-                candidates.intersection_update(gen_candidates(coord, nx.shortest_path_length(graph, n, node)))
-                if len(candidates) == 1:
-                    break
-                assert len(candidates) != 0
-            assert len(candidates) == 1
-            known[node] = candidates.pop()
-        grid = {'1': 47 + 30j, '2': 29 + 59j, '3': 56 + 35j}
+    bl = corners[0]
+    tr = max(corners, key=lambda x: nx.shortest_path_length(graph, x, bl))
+    br, tl = tuple(set(corners) - {bl, tr})
+    center_coord = 20 + 20j
+    known = {
+        bl: 0,
+        tr: 40 + 40j,
+        br: 40,
+        tl: 40j,
+    }
+    for node in ['1', '2', '3', '2026']:
+        candidates = gen_candidates(center_coord, nx.shortest_path_length(graph, center, node))
+        for n, coord in known.items():
+            candidates.intersection_update(gen_candidates(coord, nx.shortest_path_length(graph, n, node)))
+            if len(candidates) == 1:
+                break
+            assert len(candidates) != 0
+        assert len(candidates) == 1
+        known[node] = candidates.pop()
+    grid = {'1': 47 + 30j, '2': 29 + 59j, '3': 56 + 35j}
+    rotate = partial(mul, 1j)
+    for t in [
+        lambda a: a,
+        rotate,
+        rotate,
+        rotate,
+        complex.conjugate,
+        rotate,
+        rotate,
+        rotate,
+    ]:
+        known = {n: t(coord) for n, coord in known.items()}
         d1, d2, d3 = known['1'] - grid['1'], known['2'] - grid['2'], known['3'] - grid['3']
         if d1 == d2 and d1 == d3:
             coord = known['2026'] - d1
             return f"{int(coord.real)},{int(coord.imag)}"
-        known = {n: coord.imag + coord.real * 1j for n, coord in known.items()}
-        d1, d2, d3 = known['1'] - grid['1'], known['2'] - grid['2'], known['3'] - grid['3']
-        if d1 == d2 and d1 == d3:
-            coord = known['2026'] - d1
-            return f"{int(coord.real)},{int(coord.imag)}"
+
+
+def part1(graph):
+    corners = [n for n in graph.nodes if len(list(graph.neighbors(n))) == 2]
+    visited = {corners[0]}
+
+    def walk(a, b, depth):
+        visited.update([a, b])
+        an = set(graph.neighbors(a))
+        bn = set(graph.neighbors(b))
+        c = (an.intersection(bn) - visited).pop()
+        if depth == 20:
+            return c
+        visited.add(c)
+        ca, cb = tuple(set(graph.neighbors(c)) - visited)
+        return walk(ca, cb, depth + 1)
+
+    a, b = tuple(graph.neighbors(corners[0]))
+    return walk(a, b, 1)
 
 
 def main(input_dir=Path(sys.argv[1])):
@@ -98,10 +121,9 @@ def main(input_dir=Path(sys.argv[1])):
         g = nx.Graph()
         for source, destinations in lines:
             g.add_edges_from((source, d) for d in destinations)
-        p1 = nx.center(g)[0]
+        p1 = part1(g)
         p2 = part2(g, p1)
-        p3 = part3(g)
-        print_day(DAY, p1, p2, p3)
+        print_day(DAY, p1, p2)
     except IOError as e:
         print(e)
 

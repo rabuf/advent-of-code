@@ -18,20 +18,14 @@ def main(input_dir=Path(sys.argv[1])):
                         trees.add(row + col * 1j)
         comp_sort_key = lambda x: (x.real, x.imag)
         squares = set()
-        for p1, p2 in combinations(trees, 2):
-            if p1.real == p2.real:
-                d = p1 - p2
-                p3 = p1 - d * 1j
-                p4 = p2 - d * 1j
-                if p3 in trees and p4 in trees:
-                    squares.add(tuple(sorted([p1, p2, p3, p4], key=comp_sort_key)))
-        part1 = len(squares)
-        squares = set()
+        part1 = 0
         for p1, p2 in combinations(trees, 2):
             d = p1 - p2
             p3 = p1 - d * 1j
             p4 = p2 - d * 1j
             if p3 in trees and p4 in trees:
+                if p1.real == p2.real:
+                    part1 += 1
                 squares.add(tuple(sorted([p1, p2, p3, p4], key=comp_sort_key)))
         part2 = len(squares)
         print_day(DAY, part1, part2)
