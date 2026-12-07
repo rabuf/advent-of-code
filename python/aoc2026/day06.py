@@ -56,7 +56,7 @@ def part3(graph):
 
 
 def part2(graph, center):
-    corners = [n for n in graph.nodes if len(list(graph.neighbors(n))) == 2]
+    corners = [n for n in graph.nodes if graph.degree(n) == 2]
     bl = corners[0]
     tr = max(corners, key=lambda x: nx.shortest_path_length(graph, x, bl))
     br, tl = tuple(set(corners) - {bl, tr})
@@ -96,7 +96,7 @@ def part2(graph, center):
 
 
 def part1(graph):
-    corners = [n for n in graph.nodes if len(list(graph.neighbors(n))) == 2]
+    corners = [n for n in graph.nodes if graph.degree(n) == 2]
     visited = {corners[0]}
 
     def walk(a, b, depth):
